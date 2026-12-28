@@ -97,7 +97,7 @@ async function maybeNotifyCalmMirror(state: StoredState, nowMs: number): Promise
 
   chrome.notifications.create(`mirrorloop_${nowMs}`, {
     type: "basic",
-    iconUrl: "icons/icon128.png",
+    iconUrl: chrome.runtime.getURL("icons/icon128.png"),
     title: state.tone === "gentle" ? "MirrorLoop · Calm check-in" : "MirrorLoop · HIGH RISK",
     message: `${summary.message} ${summary.action}`,
     priority: 1,
