@@ -2,11 +2,14 @@ import {
   type AppCategory,
   type MirrorTone,
   type PrivacySafeEvent,
+  buildMirrorSummary,
   categorizeUrl,
 } from "./categorizer.js";
 
 const API_URL = "http://localhost:8000/api/v1/events/batch";
 const FLUSH_ALARM = "mirrorloop_flush";
+const COOLDOWN_MS = 45 * 60_000;
+const MAX_ALERTS_PER_DAY = 4;
 
 interface StoredState {
   queue: PrivacySafeEvent[];
@@ -20,6 +23,9 @@ interface StoredState {
   lastSyncOk: boolean | null;
   apiKey: string;
   serverUrl: string;
+  alertsDateKey: string;
+  alertsSentToday: number;
+  lastAlertMs: number;
 }
 
 const DEFAULT_STATE: StoredState = {
@@ -34,6 +40,9 @@ const DEFAULT_STATE: StoredState = {
   lastSyncOk: null,
   apiKey: "",
   serverUrl: API_URL,
+  alertsDateKey: "",
+  alertsSentToday: 0,
+  lastAlertMs: 0,
 };
 
 async function loadState(): Promise<StoredState> {
@@ -54,6 +63,45 @@ function getMinuteBucketIso(nowMs: number): string {
 function isNightLocal(nowMs: number): boolean {
   const h = new Date(nowMs).getHours();
   return h >= 23 || h <= 5;
+}
+
+function localDateKey(nowMs: number): string {
+  const d = new Date(nowMs);
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${d.getFullYear()}-${m}-${day}`;
+}
+
+async function maybeNotifyCalmMirror(state: StoredState, nowMs: number): Promise<void> {
+  const today = localDateKey(nowMs);
+  if (state.alertsDateKey !== today) {
+    state.alertsDateKey = today;
+    state.alertsSentToday = 0;
+  }
+
+  // Enforce strict anti-spam guardrails (max 4/day, 45m cooldown)
+  if (state.alertsSentToday >= MAX_ALERTS_PER_DAY) return;
+  if (state.lastAlertMs > 0 && nowMs - state.lastAlertMs < COOLDOWN_MS) return;
+
+  const summary = buildMirrorSummary({
+    hourLocal: new Date(nowMs).getHours(),
+    switches10m: state.recentSwitchTs.length,
+    hasIncognito: state.currentIncognito,
+    tone: state.tone,
+  });
+
+  if (summary.riskLevel !== "high") return;
+
+  state.alertsSentToday += 1;
+  state.lastAlertMs = nowMs;
+
+  chrome.notifications.create(`mirrorloop_${nowMs}`, {
+    type: "basic",
+    iconUrl: "icons/icon128.png",
+    title: state.tone === "gentle" ? "MirrorLoop · Calm check-in" : "MirrorLoop · HIGH RISK",
+    message: `${summary.message} ${summary.action}`,
+    priority: 1,
+  });
 }
 
 function pruneRecentSwitches(timestamps: number[], nowMs: number): number[] {
@@ -123,6 +171,7 @@ async function recordTabActivity(tab: chrome.tabs.Tab | undefined, isSwitch: boo
   state.currentCategory = category;
   state.currentIncognito = Boolean(tab.incognito);
   state.lastTickMs = nowMs;
+  await maybeNotifyCalmMirror(state, nowMs);
   await saveState(state);
 }
 
