@@ -1,0 +1,23 @@
+{
+  "manifest_version": 3,
+  "name": "MirrorLoop Sensor",
+  "version": "0.1.0",
+  "description": "Privacy-first tab-switch velocity & category sensor. Zero raw URLs or page titles leave your browser.",
+  "permissions": [
+    "tabs",
+    "storage",
+    "idle",
+    "alarms"
+  ],
+  "host_permissions": [
+    "http://localhost:8000/*"
+  ],
+  "background": {
+    "service_worker": "dist/background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "MirrorLoop Sensor",
+    "default_popup": "popup.html"
+  }
+}

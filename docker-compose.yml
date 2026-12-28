@@ -1,0 +1,49 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: mirrorloop-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-mirrorloop}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-mirrorloop_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-mirrorloop}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-mirrorloop} -d ${POSTGRES_DB:-mirrorloop}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: mirrorloop-api
+    env_file:
+      - .env.example
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-mirrorloop}:${POSTGRES_PASSWORD:-mirrorloop_dev_password}@postgres:5432/${POSTGRES_DB:-mirrorloop}
+      DATABASE_URL_SYNC: postgresql+psycopg://${POSTGRES_USER:-mirrorloop}:${POSTGRES_PASSWORD:-mirrorloop_dev_password}@postgres:5432/${POSTGRES_DB:-mirrorloop}
+    ports:
+      - "${API_PORT:-8000}:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+    volumes:
+      - ./backend:/app
+
+  prometheus:
+    image: prom/prometheus:v2.55.0
+    container_name: mirrorloop-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    depends_on:
+      - api
+
+volumes:
+  pgdata:

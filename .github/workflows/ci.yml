@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend-and-ml:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install backend dependencies
+        working-directory: backend
+        run: pip install -e ".[dev]"
+      - name: Lint with ruff
+        working-directory: backend
+        run: ruff check app tests
+      - name: Generate synthetic telemetry
+        run: python ml/generate_synthetic.py --days 30
+      - name: Train & evaluate causal ML models (Week 7 gate)
+        run: python ml/train_eval.py
+      - name: Run Deep ML calibration, PSI drift & permutation importance
+        run: python ml/deep_ml.py
+      - name: Run Agent Harness replay & adversarial guardrail gate
+        run: python backend/app/harness/replay_eval.py
+      - name: Run 32-scenario red-team adversarial suite
+        run: python backend/app/harness/redteam.py
+      - name: Run LLM vs. Deterministic A/B harness evaluation
+        run: python backend/app/harness/ab_eval.py
+      - name: Run pytest suite
+        working-directory: backend
+        run: pytest
+
+  dashboard:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: dashboard
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install
+      - run: npm run typecheck
+      - run: npm run build
+
+  extension:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: extension
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install
+      - run: npm run typecheck
+      - run: npm run build

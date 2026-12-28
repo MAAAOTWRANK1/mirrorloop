@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MirrorLoop Sensor</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body class="dark">
+    <header class="topbar">
+      <div class="brand">
+        <span class="title">MirrorLoop</span>
+        <span id="syncDot" class="dot" title="Sync status"></span>
+      </div>
+      <div class="top-actions">
+        <div class="segmented" role="group" aria-label="Mirror tone">
+          <button id="toneGentle" type="button" class="seg active">Gentle</button>
+          <button id="toneData" type="button" class="seg">Data</button>
+        </div>
+        <button id="themeToggle" type="button" class="icon-btn" title="Switch Paper / Night">
+          Paper
+        </button>
+      </div>
+    </header>
+
+    <main class="stack">
+      <section class="card">
+        <div class="row">
+          <span id="cardLabel" class="label">Calm Mirror</span>
+          <span id="riskPill" class="pill">LOW · 0.05</span>
+        </div>
+        <div class="quote">
+          <p id="mirrorMsg" class="msg">Loading patterns…</p>
+          <p id="mirrorAction" class="action"></p>
+        </div>
+      </section>
+
+      <section class="card stats">
+        <div>
+          <span class="label">Switches</span>
+          <div id="switchCount" class="stat mono">0</div>
+        </div>
+        <div>
+          <span class="label">Category</span>
+          <div id="categoryVal" class="stat mono">browser</div>
+        </div>
+        <div>
+          <span class="label">Queued</span>
+          <div id="queueCount" class="stat mono">0</div>
+        </div>
+      </section>
+
+      <details class="card settings">
+        <summary class="label summary">API Key (optional)</summary>
+        <input id="apiKeyInput" type="password" class="input" placeholder="Leave blank for local dev" />
+      </details>
+
+      <button id="syncBtn" type="button" class="btn">Sync now</button>
+      <p class="footer">Zero raw URLs or page titles leave this device.</p>
+    </main>
+
+    <script type="module" src="dist/popup.js"></script>
+  </body>
+</html>

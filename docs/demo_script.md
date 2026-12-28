@@ -1,0 +1,7 @@
+# 90-Second Demo Script (for Recruiters / Loom)
+
+- **0:00 – 0:15 (Hook & Problem):** *"Most focus apps fail because harsh blockers get uninstalled on Day 2 and giant checklists cause zero execution. I built **MirrorLoop**—a privacy-first behavioral pattern engine wrapped in an **AI Agent Harness** that spots crash and burnout windows from passive signals."*
+- **0:15 – 0:35 (Overview Dashboard):** Show `http://localhost:3000` → hover the **24×7 Trigger Heatmap**, highlight the **Top 3 Triggers** (`Late night 2.63×`, `Rapid switching 2.00×`), toggle **`Gentle` ↔ `Data`**, and drag the **Alert Threshold Slider** to show precision vs. alert-fatigue trade-offs.
+- **0:35 – 0:55 (Real ML Benchmark):** Expand **Chronological Model Benchmark** → *"Instead of fake random-split accuracy, I forecast the next window on a strict chronological split under a `≤ 2.0 false alarms/day` budget—improving ROC-AUC from `0.5913` to `0.6558` and cutting false alarms to `0.93/day`."*
+- **0:55 – 1:15 (Agent Trace Viewer):** Switch to **Agent Trace Viewer** → click **Late-Night Spiral** (shows `logistic_regression_l2@v1.0.0` + SHAP-lite drivers + calm nudge) → click **Adversarial URL Leak** & **Unregistered Tool Blocked** (shows the **Policy Gate** blocking attacks in `< 1 ms`!).
+- **1:15 – 1:30 (Privacy Center & Close):** Open **Privacy Center** (`extra="forbid"`, Export JSON, Delete All Data). Mention the **Flutter Android `UsageStats` companion** and **Chrome MV3 extension** send zero raw URLs or titles.

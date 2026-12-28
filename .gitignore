@@ -1,0 +1,43 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Node / Next.js / Extension
+node_modules/
+.next/
+out/
+dist/
+*.tsbuildinfo
+
+# Flutter / Android
+android_app/.dart_tool/
+android_app/build/
+android_app/.flutter-plugins*
+android_app/android/.gradle/
+
+# Secrets & local data (never commit real personal telemetry!)
+.env
+.env.local
+.env*.local
+.vercel/
+!.env.example
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+data/private/
+**/data/private/
+ml/artifacts/
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
