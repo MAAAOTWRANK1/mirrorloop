@@ -3,6 +3,7 @@
 **Privacy-First Behavioral Pattern, Burnout Intelligence & AI Agent Harness Platform**
 
 [![Live Demo](https://img.shields.io/badge/Live_Demo-mirrorloop--dashboard.vercel.app-74B894?style=flat-square)](https://mirrorloop-dashboard.vercel.app)
+[![CI](https://github.com/MAAAOTWRANK1/mirrorloop/actions/workflows/ci.yml/badge.svg)](https://github.com/MAAAOTWRANK1/mirrorloop/actions/workflows/ci.yml)
 
 MirrorLoop spots procrastination, compulsive-browsing, and burnout risk windows from passive behavioral signals—responding with a calm, toggleable mirror (`Gentle Friend` ↔ `Data Scientist`) instead of harsh guilt-driven blockers. **Zero raw URLs, page titles, or package names ever leave your device.**
 
