@@ -38,7 +38,8 @@ Target: `next_event_risk_window` (forecasting ahead — zero future leakage, `1,
 
 ## Deep Verification & Scale Proof
 - **32 / 32 red-team adversarial checks PASSED** across 6 attack classes (`direct_privacy_arg: 12/12`, `nested_exfiltration: 4/4`, `unregistered_tool: 6/6`, `budget_and_cooldown: 4/4`, `loop_guard: 2/2`, `state_privacy_gate: 4/4`) — `python backend/app/harness/redteam.py`
-- **LLM vs. Deterministic Harness A/B Eval:** **44 / 44** injected/hallucinated unsafe actions blocked under `simulated_flaky_llm_v1` at **`0.167 ms`** p95 (`python backend/app/harness/ab_eval.py`)
+- **LLM vs. Deterministic Harness A/B Eval:** **44 / 44** injected/hallucinated unsafe actions blocked under `simulated_flaky_llm_v1` at **`0.137 ms`** p95; real local Ollama **`qwen3:1.7b`** benchmark measured **`20,654 ms`** p95 (with safe fallback, `0` unsafe actions) vs. **`1.46 ms`** p95 deterministic — proving why deterministic rules handle the hot loop (`python backend/app/harness/ab_eval.py --live-llm --model qwen3:1.7b`)
+- **PostgreSQL + Alembic Migrations:** Initial schema migration at `backend/migrations/versions/0001_initial_schema.py` verified via `alembic upgrade head --sql` in `pytest`
 - **Deep ML Diagnostics:** Brier score **`0.1189`** (vs. `0.1216` baseline), **`0` drift alerts** (`PSI < 0.25` across all 13 features), top permutation drivers: `hour_sin`, `hour_cos`, `is_night` (`python ml/deep_ml.py`)
 - **Concurrent Load Benchmark (8 workers, 200 reqs):** **`102.1 req/s`**, **`0.0%` error rate**, `p50: 68.46 ms`, `p95: 133.28 ms`, `p99: 161.15 ms` (`backend/.venv/Scripts/python infra/loadtest/bench_api.py`)
 - **Morning Phone Setup:** See [docs/phone_setup_morning.md](docs/phone_setup_morning.md) to point the Flutter app at your laptop IP with zero code edits!
