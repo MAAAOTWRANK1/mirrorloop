@@ -213,10 +213,28 @@ class LocalStore:
 
 
 _DEFAULT_STORE: LocalStore | None = None
+_DEFAULT_PG_STORE: Any = None
 
 
-def get_store(db_path: str | Path) -> LocalStore:
+def get_store(db_path: str | Path):
+    """Return `PostgresStore` when Vercel/Neon Postgres env is set, else `LocalStore`."""
+    import os
+
+    from app.db.pg_store import PostgresStore, resolve_postgres_dsn
+
+    pg_dsn = resolve_postgres_dsn()
+    if pg_dsn:
+        global _DEFAULT_PG_STORE
+        if _DEFAULT_PG_STORE is None or _DEFAULT_PG_STORE.dsn != pg_dsn:
+            _DEFAULT_PG_STORE = PostgresStore(pg_dsn)
+        return _DEFAULT_PG_STORE
+
+    # On Vercel serverless read-only filesystem without Postgres yet, fall back to /tmp
+    resolved = Path(db_path)
+    if os.environ.get("VERCEL") and not resolved.is_absolute():
+        resolved = Path("/tmp") / resolved.name
+
     global _DEFAULT_STORE
-    if _DEFAULT_STORE is None or Path(_DEFAULT_STORE.db_path) != Path(db_path):
-        _DEFAULT_STORE = LocalStore(db_path)
+    if _DEFAULT_STORE is None or Path(_DEFAULT_STORE.db_path) != resolved:
+        _DEFAULT_STORE = LocalStore(resolved)
     return _DEFAULT_STORE

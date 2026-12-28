@@ -1,0 +1,78 @@
+{
+  "model_version": "v1.0.0",
+  "model_type": "logistic_regression_l2",
+  "target": "next_event_risk_window",
+  "trained_at": "2026-12-28T17:15:29.005183Z",
+  "feature_names": [
+    "hour_sin",
+    "hour_cos",
+    "is_night",
+    "is_weekend",
+    "switch_count_norm",
+    "switch_lag3_mean_norm",
+    "duration_min_norm",
+    "drift_cat_flag",
+    "drift_ratio_lag5",
+    "mood_risk_flag",
+    "mood_focused_flag",
+    "incognito_lag3_any",
+    "mins_since_prev_norm"
+  ],
+  "feature_means": [
+    0.24588,
+    -0.04822,
+    0.14358,
+    0.28209,
+    0.3884,
+    0.3888,
+    0.53416,
+    0.67483,
+    0.67483,
+    0.47128,
+    0.14443,
+    0.21706,
+    0.18819
+  ],
+  "weights": [
+    -0.480505,
+    -0.335521,
+    0.414121,
+    -0.053955,
+    -0.046923,
+    -0.122737,
+    -0.283437,
+    -0.017675,
+    -0.199791,
+    -0.016403,
+    -0.030829,
+    0.157761,
+    -0.047868
+  ],
+  "bias": -1.485214,
+  "alert_budget_max_fp_per_day": 2.0,
+  "recommended_threshold": 0.32,
+  "test_pr_auc": 0.2246,
+  "test_roc_auc": 0.6528,
+  "top_weighted_features": [
+    {
+      "feature": "hour_sin",
+      "weight": -0.4805
+    },
+    {
+      "feature": "is_night",
+      "weight": 0.4141
+    },
+    {
+      "feature": "hour_cos",
+      "weight": -0.3355
+    },
+    {
+      "feature": "duration_min_norm",
+      "weight": -0.2834
+    },
+    {
+      "feature": "drift_ratio_lag5",
+      "weight": -0.1998
+    }
+  ]
+}

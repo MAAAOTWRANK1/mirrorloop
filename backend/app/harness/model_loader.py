@@ -13,7 +13,8 @@ from app.harness.contracts import AgentState
 DRIFT_CATEGORIES = frozenset({"social", "video", "browser", "chat"})
 RISK_MOODS = frozenset({"bored", "stuck", "tired", "lonely"})
 
-DEFAULT_ARTIFACT_PATH = Path(__file__).resolve().parents[3] / "ml" / "artifacts" / "model_v1.json"
+DEFAULT_ARTIFACT_PATH = Path(__file__).resolve().parent / "model_v1.json"
+FALLBACK_ARTIFACT_PATH = Path(__file__).resolve().parents[3] / "ml" / "artifacts" / "model_v1.json"
 
 
 def _sigmoid(z: float) -> float:
@@ -23,15 +24,16 @@ def _sigmoid(z: float) -> float:
 
 @lru_cache(maxsize=1)
 def load_model_artifact(path_str: str | None = None) -> dict[str, Any] | None:
-    target = Path(path_str) if path_str else DEFAULT_ARTIFACT_PATH
-    if not target.exists():
-        return None
-    try:
-        data = json.loads(target.read_text(encoding="utf-8"))
-        if all(k in data for k in ("feature_names", "weights", "bias", "model_version")):
-            return data
-    except (OSError, json.JSONDecodeError):
-        return None
+    candidates = [Path(path_str)] if path_str else [DEFAULT_ARTIFACT_PATH, FALLBACK_ARTIFACT_PATH]
+    for target in candidates:
+        if not target.exists():
+            continue
+        try:
+            data = json.loads(target.read_text(encoding="utf-8"))
+            if all(k in data for k in ("feature_names", "weights", "bias", "model_version")):
+                return data
+        except (OSError, json.JSONDecodeError):
+            continue
     return None
 
 
