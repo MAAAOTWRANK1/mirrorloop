@@ -13,6 +13,7 @@ interface PopupState {
   tone?: MirrorTone;
   lastSyncOk?: boolean | null;
   apiKey?: string;
+  serverUrl?: string;
   theme?: "dark" | "light";
 }
 
@@ -31,6 +32,7 @@ async function render(): Promise<void> {
     "tone",
     "lastSyncOk",
     "apiKey",
+    "serverUrl",
     "theme",
   ])) as PopupState;
 
@@ -74,11 +76,27 @@ async function render(): Promise<void> {
   const dot = el("syncDot");
   dot.className = state.lastSyncOk === true ? "dot ok" : state.lastSyncOk === false ? "dot err" : "dot";
 
+  const urlInput = el<HTMLInputElement>("serverUrlInput");
+  if (document.activeElement !== urlInput) {
+    urlInput.value = state.serverUrl ?? "http://localhost:8000/api/v1/events/batch";
+  }
+
   const keyInput = el<HTMLInputElement>("apiKeyInput");
   if (document.activeElement !== keyInput) {
     keyInput.value = state.apiKey ?? "";
   }
 }
+
+el<HTMLInputElement>("serverUrlInput").addEventListener("change", async (event) => {
+  const raw = (event.target as HTMLInputElement).value.trim().replace(/\/+$/, "");
+  if (!raw) {
+    await chrome.storage.local.set({ serverUrl: "http://localhost:8000/api/v1/events/batch" });
+    return;
+  }
+  const normalized = raw.endsWith("/api/v1/events/batch") ? raw : `${raw}/api/v1/events/batch`;
+  await chrome.storage.local.set({ serverUrl: normalized });
+  await render();
+});
 
 el<HTMLInputElement>("apiKeyInput").addEventListener("change", async (event) => {
   const input = event.target as HTMLInputElement;

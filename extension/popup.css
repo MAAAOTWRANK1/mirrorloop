@@ -216,9 +216,14 @@ body {
   user-select: none;
 }
 
+.field-label {
+  display: block;
+  margin-top: 9px;
+}
+
 .input {
   width: 100%;
-  margin-top: 8px;
+  margin-top: 4px;
   padding: 7px 9px;
   border-radius: 8px;
   border: 1px solid var(--border);

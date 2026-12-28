@@ -15,6 +15,7 @@ interface StoredState {
   currentIncognito: boolean;
   lastTickMs: number;
   isIdle: boolean;
+  isWindowFocused: boolean;
   tone: MirrorTone;
   lastSyncOk: boolean | null;
   apiKey: string;
@@ -28,6 +29,7 @@ const DEFAULT_STATE: StoredState = {
   currentIncognito: false,
   lastTickMs: Date.now(),
   isIdle: false,
+  isWindowFocused: true,
   tone: "gentle",
   lastSyncOk: null,
   apiKey: "",
@@ -98,7 +100,10 @@ async function recordTabActivity(tab: chrome.tabs.Tab | undefined, isSwitch: boo
   const nowMs = Date.now();
   const state = await loadState();
   const category = categorizeUrl(tab.url); // raw URL discarded immediately
-  const elapsedSec = state.isIdle ? 0 : Math.min(300, Math.max(0, Math.round((nowMs - state.lastTickMs) / 1000)));
+  const elapsedSec =
+    state.isIdle || !state.isWindowFocused
+      ? 0
+      : Math.min(300, Math.max(0, Math.round((nowMs - state.lastTickMs) / 1000)));
 
   state.queue = appendOrMergeEvent(state.queue, {
     tsBucket: getMinuteBucketIso(nowMs),
@@ -180,6 +185,14 @@ chrome.tabs.onUpdated.addListener(async (_tabId, changeInfo, tab) => {
 chrome.idle.onStateChanged.addListener(async (idleState) => {
   const state = await loadState();
   state.isIdle = idleState !== "active";
+  state.lastTickMs = Date.now();
+  await saveState(state);
+});
+
+chrome.windows.onFocusChanged.addListener(async (windowId) => {
+  const state = await loadState();
+  const focused = windowId !== chrome.windows.WINDOW_ID_NONE;
+  state.isWindowFocused = focused;
   state.lastTickMs = Date.now();
   await saveState(state);
 });

@@ -51,7 +51,15 @@
       </section>
 
       <details class="card settings">
-        <summary class="label summary">API Key (optional)</summary>
+        <summary class="label summary">Connection Settings (optional)</summary>
+        <label class="label field-label" for="serverUrlInput">Server URL</label>
+        <input
+          id="serverUrlInput"
+          type="url"
+          class="input"
+          placeholder="http://localhost:8000/api/v1/events/batch"
+        />
+        <label class="label field-label" for="apiKeyInput">X-API-Key</label>
         <input id="apiKeyInput" type="password" class="input" placeholder="Leave blank for local dev" />
       </details>
 
