@@ -48,9 +48,7 @@ def test_api_key_middleware_enforces_header_when_configured() -> None:
         assert protected.get("/health").status_code == 200
         assert protected.get("/api/v1/agent/scenarios").status_code == 401
         assert (
-            protected.get(
-                "/api/v1/agent/scenarios", headers={"X-API-Key": "wrong-key"}
-            ).status_code
+            protected.get("/api/v1/agent/scenarios", headers={"X-API-Key": "wrong-key"}).status_code
             == 401
         )
         assert (

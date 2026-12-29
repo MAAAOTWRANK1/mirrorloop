@@ -33,16 +33,16 @@ function cellOpacity(risk: number): number {
 
 export function OverviewView({
   data,
-  dataSource,
   tone,
   thresholdIdx,
   loading,
+  error,
 }: {
   data: WindowData;
-  dataSource: "demo" | "live";
   tone: "gentle" | "data";
   thresholdIdx: number;
   loading: boolean;
+  error: string | null;
 }) {
   const [hovered, setHovered] = useState<HeatCell | null>(null);
   const point = data.threshold_curve[thresholdIdx] ?? data.threshold_curve[0];
@@ -84,11 +84,33 @@ export function OverviewView({
           )}
         </h2>
         <p className="text-sm" style={{ color: "var(--text-muted)" }}>
-          {dataSource === "live"
-            ? "Reading bucketed counts directly from your local SQLite WAL store. Zero raw URLs exist."
-            : "Exploring anonymized synthetic telemetry mirroring realistic late-night & burnout loops."}
+          Live bucketed counts from your connected API. Zero raw URLs or page titles are ever stored.
         </p>
       </div>
+
+      {error && (
+        <div
+          className="rounded-xl border px-4 py-3 font-mono text-xs"
+          style={{
+            borderColor: "var(--accent-terracotta)",
+            backgroundColor: "var(--accent-terracotta-soft)",
+            color: "var(--accent-terracotta)",
+          }}
+        >
+          {error}
+        </div>
+      )}
+
+      {data.total_events === 0 && !error && (
+        <div className="editorial-card space-y-2 p-6">
+          <h3 className="font-serif text-xl font-medium">No live events recorded yet</h3>
+          <p className="text-sm leading-relaxed" style={{ color: "var(--text-muted)" }}>
+            Connect your <strong>Chrome Extension</strong>, <strong>Android phone</strong>, or{" "}
+            <strong>Huawei MatePad</strong> to <code>https://mirrorloop-api.vercel.app</code> and
+            hit <strong>Refresh</strong>. Real patterns will populate these charts automatically.
+          </p>
+        </div>
+      )}
 
       {/* 3 Tactile KPI Tiles */}
       <section className="grid gap-4 sm:grid-cols-3">
@@ -115,10 +137,12 @@ export function OverviewView({
             <Activity size={15} style={{ color: "var(--accent-terracotta)" }} />
           </div>
           <p className="tabular mt-3 font-serif text-4xl font-medium">
-            {Math.round(point.recall * 100)}%
+            {data.total_events === 0 ? "—" : `${Math.round(point.recall * 100)}%`}
           </p>
           <p className="tabular mt-1.5 font-mono text-[11px]" style={{ color: "var(--text-muted)" }}>
-            {point.caught} / {point.total_risk} flagged at ≥ {point.threshold.toFixed(2)}
+            {data.total_events === 0
+              ? `threshold ≥ ${point.threshold.toFixed(2)}`
+              : `${point.caught} / ${point.total_risk} flagged at ≥ ${point.threshold.toFixed(2)}`}
           </p>
         </div>
 
@@ -249,7 +273,7 @@ export function OverviewView({
             <div>
               <h3 className="font-serif text-xl font-medium">24×7 Trigger Heatmap</h3>
               <p className="text-xs" style={{ color: "var(--text-muted)" }}>
-                Mean risk score across {data.total_events.toLocaleString()} bucketed events
+                Mean risk score across {data.total_events.toLocaleString()} live bucketed events
               </p>
             </div>
             <div className="flex items-center gap-1.5 text-[11px]" style={{ color: "var(--text-muted)" }}>

@@ -5,39 +5,33 @@ import { Download, Lock, Trash2 } from "lucide-react";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
-export function PrivacyCenter({
-  demoExportPayload,
-  apiKey,
-}: {
-  demoExportPayload: unknown;
-  apiKey?: string;
-}) {
+export function PrivacyCenter({ apiKey }: { apiKey?: string }) {
   const [status, setStatus] = useState<string | null>(null);
   const [confirmWipe, setConfirmWipe] = useState(false);
 
   async function handleExport() {
     setStatus(null);
-    let data: unknown = demoExportPayload;
-    let sourceLabel = "synthetic demo snapshot";
     try {
       const headers: Record<string, string> = {};
       if (apiKey?.trim()) headers["X-API-Key"] = apiKey.trim();
       const res = await fetch(`${API_URL}/api/v1/account/export`, { headers });
-      if (res.ok) {
-        data = await res.json();
-        sourceLabel = "live local SQLite WAL store";
+      if (!res.ok) {
+        throw new Error(res.status === 401 ? "HTTP 401 — check X-API-Key" : `HTTP ${res.status}`);
       }
-    } catch {
-      // Fallback to demo snapshot
+      const data = await res.json();
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "mirrorloop_export.json";
+      link.click();
+      URL.revokeObjectURL(url);
+      setStatus("Exported live data JSON from API.");
+    } catch (err) {
+      setStatus(
+        err instanceof Error ? `Export failed (${err.message}).` : "Export failed — API unreachable.",
+      );
     }
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "mirrorloop_export.json";
-    link.click();
-    URL.revokeObjectURL(url);
-    setStatus(`Exported JSON from ${sourceLabel}.`);
   }
 
   async function handleWipe() {
@@ -49,17 +43,21 @@ export function PrivacyCenter({
         method: "DELETE",
         headers,
       });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (!res.ok) {
+        throw new Error(res.status === 401 ? "HTTP 401 — check X-API-Key" : `HTTP ${res.status}`);
+      }
       const body = (await res.json()) as {
         deleted_events: number;
         deleted_traces: number;
         deleted_small_wins: number;
       };
       setStatus(
-        `Wiped local store: ${body.deleted_events} events, ${body.deleted_traces} traces, ${body.deleted_small_wins} small wins.`,
+        `Wiped database: ${body.deleted_events} events, ${body.deleted_traces} traces, ${body.deleted_small_wins} small wins.`,
       );
-    } catch {
-      setStatus("Local API offline — no personal data is stored in this static demo.");
+    } catch (err) {
+      setStatus(
+        err instanceof Error ? `Wipe failed (${err.message}).` : "Wipe failed — API unreachable.",
+      );
     } finally {
       setConfirmWipe(false);
     }
@@ -127,7 +125,7 @@ export function PrivacyCenter({
             <h3 className="font-serif text-xl font-medium">Your Data Controls</h3>
             <p className="mt-1.5 text-xs leading-relaxed" style={{ color: "var(--text-muted)" }}>
               Export every stored telemetry bucket, Agent Harness trace, and Small Win as clean JSON
-              — or permanently erase the local SQLite WAL store in one click.
+              — or permanently erase your connected database in one click.
             </p>
           </div>
 
@@ -159,7 +157,7 @@ export function PrivacyCenter({
                   }}
                 >
                   <Trash2 size={14} />
-                  Delete All Local Data
+                  Delete All Data
                 </button>
               ) : (
                 <div className="flex items-center gap-2">

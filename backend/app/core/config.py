@@ -16,7 +16,7 @@ class Settings(BaseSettings):
         "postgresql+psycopg://mirrorloop:mirrorloop_dev_password@localhost:5432/mirrorloop"
     )
     sqlite_db_path: str = "data/private/mirrorloop.db"
-    demo_mode: bool = True
+    demo_mode: bool = False
 
     # Optional security hardening (empty api_key keeps local dev friction-free)
     mirror_api_key: str = ""

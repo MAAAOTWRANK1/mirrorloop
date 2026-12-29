@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   BarChart3,
   KeyRound,
@@ -17,7 +17,7 @@ import { type DeepMlReport, type ModelRow, ModelsView } from "@/components/Model
 import { OverviewView } from "@/components/OverviewView";
 import { PrivacyCenter } from "@/components/PrivacyCenter";
 import { type AgentScenario, TraceViewer } from "@/components/TraceViewer";
-import rawData from "@/data/synthetic_dashboard.json";
+import rawEval from "@/data/eval_artifacts.json";
 import {
   type RawLiveEvent,
   type WindowData,
@@ -27,19 +27,17 @@ import {
 type WindowKey = "7d" | "30d" | "90d";
 type ToneMode = "gentle" | "data";
 type TabKey = "overview" | "models" | "traces" | "privacy";
-type DataSourceMode = "demo" | "live";
 
-interface DashboardPayload {
+interface EvalPayload {
   source: string;
   alert_budget_max_fp_per_day: number;
-  windows: Record<WindowKey, WindowData>;
   model_comparison: ModelRow[];
   deep_ml: DeepMlReport | null;
   agent_scenarios: AgentScenario[];
 }
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
-const payload = rawData as DashboardPayload;
+const evalPayload = rawEval as EvalPayload;
 const RANGE_DAYS: Record<WindowKey, number> = { "7d": 7, "30d": 30, "90d": 90 };
 
 const NAV_ITEMS: Array<{ key: TabKey; label: string; icon: typeof LayoutDashboard }> = [
@@ -53,12 +51,12 @@ export default function DashboardPage() {
   const [tab, setTab] = useState<TabKey>("overview");
   const [range, setRange] = useState<WindowKey>("30d");
   const [tone, setTone] = useState<ToneMode>("gentle");
-  const [dataSource, setDataSource] = useState<DataSourceMode>("demo");
-  const [liveEvents, setLiveEvents] = useState<RawLiveEvent[] | null>(null);
+  const [liveEvents, setLiveEvents] = useState<RawLiveEvent[]>([]);
   const [liveStatus, setLiveStatus] = useState<string | null>(null);
+  const [liveError, setLiveError] = useState<string | null>(null);
   const [apiKey, setApiKey] = useState("");
   const [showKeyPopover, setShowKeyPopover] = useState(false);
-  const [loadingLive, setLoadingLive] = useState(false);
+  const [loadingLive, setLoadingLive] = useState(true);
   const [isDark, setIsDark] = useState(true); // Soft Night default
   const [thresholdIdx, setThresholdIdx] = useState(7);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -79,6 +77,37 @@ export default function DashboardPage() {
     }
   }, []);
 
+  const fetchLiveData = useCallback(async () => {
+    setLoadingLive(true);
+    setLiveError(null);
+    try {
+      const headers: Record<string, string> = {};
+      if (apiKey.trim()) headers["X-API-Key"] = apiKey.trim();
+      const res = await fetch(`${API_URL}/api/v1/account/export`, { headers });
+      if (!res.ok) {
+        throw new Error(res.status === 401 ? "HTTP 401 — check X-API-Key" : `HTTP ${res.status}`);
+      }
+      const body = (await res.json()) as { telemetry_events?: RawLiveEvent[] };
+      const rows = Array.isArray(body.telemetry_events) ? body.telemetry_events : [];
+      setLiveEvents(rows);
+      setLiveStatus(`${rows.length.toLocaleString()} live events`);
+    } catch (err) {
+      setLiveEvents([]);
+      setLiveStatus("API offline");
+      setLiveError(
+        err instanceof Error
+          ? `Could not reach ${API_URL} (${err.message}).`
+          : `Could not reach ${API_URL}.`,
+      );
+    } finally {
+      setLoadingLive(false);
+    }
+  }, [apiKey]);
+
+  useEffect(() => {
+    void fetchLiveData();
+  }, [fetchLiveData]);
+
   function toggleTheme() {
     const next = !isDark;
     setIsDark(next);
@@ -90,47 +119,10 @@ export default function DashboardPage() {
     }
   }
 
-  async function switchDataSource(next: DataSourceMode) {
-    setDataSource(next);
-    if (next === "demo") {
-      setLiveStatus(null);
-      return;
-    }
-    setLoadingLive(true);
-    setLiveStatus(null);
-    try {
-      const headers: Record<string, string> = {};
-      if (apiKey.trim()) headers["X-API-Key"] = apiKey.trim();
-      const res = await fetch(`${API_URL}/api/v1/account/export`, { headers });
-      if (!res.ok) {
-        throw new Error(res.status === 401 ? "HTTP 401 — check X-API-Key" : `HTTP ${res.status}`);
-      }
-      const body = (await res.json()) as { telemetry_events?: RawLiveEvent[] };
-      const rows = Array.isArray(body.telemetry_events) ? body.telemetry_events : [];
-      setLiveEvents(rows);
-      setLiveStatus(
-        rows.length > 0
-          ? `Connected · ${rows.length.toLocaleString()} live events loaded.`
-          : "Connected · 0 live events stored yet.",
-      );
-    } catch (err) {
-      setLiveEvents([]);
-      setLiveStatus(
-        err instanceof Error
-          ? `API offline (${err.message}). Showing empty live state.`
-          : "API offline.",
-      );
-    } finally {
-      setLoadingLive(false);
-    }
-  }
-
-  const data: WindowData = useMemo(() => {
-    if (dataSource === "live") {
-      return aggregateLiveEvents(liveEvents ?? [], RANGE_DAYS[range]);
-    }
-    return payload.windows[range];
-  }, [dataSource, liveEvents, range]);
+  const data: WindowData = useMemo(
+    () => aggregateLiveEvents(liveEvents, RANGE_DAYS[range]),
+    [liveEvents, range],
+  );
 
   const sidebarContent = (
     <div className="flex h-full flex-col justify-between p-5">
@@ -244,54 +236,38 @@ export default function DashboardPage() {
               <Menu size={16} />
             </button>
 
-            <div
-              className="inline-flex rounded-full border p-0.5 text-[11px]"
-              style={{ borderColor: "var(--border-hairline)", backgroundColor: "var(--bg-surface)" }}
+            <span
+              className="inline-flex items-center gap-2 rounded-full border px-3 py-1 font-mono text-[11px]"
+              style={{
+                borderColor: "var(--border-hairline)",
+                backgroundColor: "var(--bg-surface)",
+                color: liveError ? "var(--accent-terracotta)" : "var(--accent-sage)",
+              }}
             >
-              {(["demo", "live"] as DataSourceMode[]).map((mode) => (
-                <button
-                  key={mode}
-                  type="button"
-                  onClick={() => void switchDataSource(mode)}
-                  className="rounded-full px-3 py-1 font-medium transition"
-                  style={{
-                    backgroundColor: dataSource === mode ? "var(--bg-subtle)" : "transparent",
-                    color:
-                      dataSource === mode
-                        ? mode === "live"
-                          ? "var(--accent-sage)"
-                          : "var(--text-primary)"
-                        : "var(--text-muted)",
-                  }}
-                >
-                  {mode === "demo" ? "Demo" : "Live API"}
-                </button>
-              ))}
-            </div>
-
-            {dataSource === "live" && liveStatus && (
-              <span className="hidden font-mono text-[11px] sm:inline" style={{ color: "var(--text-muted)" }}>
-                {liveStatus}
-              </span>
-            )}
+              <span
+                className="h-1.5 w-1.5 rounded-full"
+                style={{
+                  backgroundColor: liveError ? "var(--accent-terracotta)" : "var(--accent-sage)",
+                }}
+              />
+              {loadingLive ? "Connecting…" : liveStatus ?? "Live"}
+            </span>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            {dataSource === "live" && (
-              <button
-                type="button"
-                onClick={() => void switchDataSource("live")}
-                className="rounded-lg border p-1.5"
-                style={{
-                  borderColor: "var(--border-hairline)",
-                  backgroundColor: "var(--bg-surface)",
-                  color: "var(--text-muted)",
-                }}
-                title="Refresh live data"
-              >
-                <RefreshCw size={14} className={loadingLive ? "animate-spin" : ""} />
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => void fetchLiveData()}
+              className="rounded-lg border p-1.5"
+              style={{
+                borderColor: "var(--border-hairline)",
+                backgroundColor: "var(--bg-surface)",
+                color: "var(--text-muted)",
+              }}
+              title="Refresh live data"
+            >
+              <RefreshCw size={14} className={loadingLive ? "animate-spin" : ""} />
+            </button>
 
             <div
               className="inline-flex rounded-lg border p-0.5"
@@ -348,9 +324,7 @@ export default function DashboardPage() {
                 <KeyRound size={14} />
               </button>
               {showKeyPopover && (
-                <div
-                  className="editorial-card absolute right-0 top-10 z-40 w-64 space-y-2 p-3 shadow-lg"
-                >
+                <div className="editorial-card absolute right-0 top-10 z-40 w-64 space-y-2 p-3 shadow-lg">
                   <label className="block font-mono text-[10px] uppercase" style={{ color: "var(--text-muted)" }}>
                     X-API-Key (optional)
                   </label>
@@ -358,7 +332,7 @@ export default function DashboardPage() {
                     type="password"
                     value={apiKey}
                     onChange={(e) => setApiKey(e.target.value)}
-                    placeholder="Leave blank for local dev"
+                    placeholder="Leave blank if unset"
                     className="w-full rounded-lg border px-2.5 py-1.5 font-mono text-[11px] focus:outline-none"
                     style={{
                       borderColor: "var(--border-hairline)",
@@ -391,29 +365,27 @@ export default function DashboardPage() {
           {tab === "overview" && (
             <OverviewView
               data={data}
-              dataSource={dataSource}
               tone={tone}
               thresholdIdx={thresholdIdx}
               loading={loadingLive}
+              error={liveError}
             />
           )}
           {tab === "models" && (
             <ModelsView
               data={data}
-              models={payload.model_comparison}
-              deepMl={payload.deep_ml}
-              alertBudget={payload.alert_budget_max_fp_per_day}
+              models={evalPayload.model_comparison}
+              deepMl={evalPayload.deep_ml}
+              alertBudget={evalPayload.alert_budget_max_fp_per_day}
               thresholdIdx={thresholdIdx}
               onThresholdChange={setThresholdIdx}
               tone={tone}
             />
           )}
           {tab === "traces" && (
-            <TraceViewer scenarios={payload.agent_scenarios} tone={tone} apiKey={apiKey} />
+            <TraceViewer scenarios={evalPayload.agent_scenarios} tone={tone} apiKey={apiKey} />
           )}
-          {tab === "privacy" && (
-            <PrivacyCenter demoExportPayload={payload} apiKey={apiKey} />
-          )}
+          {tab === "privacy" && <PrivacyCenter apiKey={apiKey} />}
         </main>
       </div>
     </div>

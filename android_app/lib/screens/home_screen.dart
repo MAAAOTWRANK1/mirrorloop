@@ -30,9 +30,9 @@ class _MirrorHomeScreenState extends State<MirrorHomeScreen> with WidgetsBinding
   bool _hasUsageAccess = false;
   bool _syncOnline = false;
   bool _smallWinDone = false;
-  String _smallWinTitle = 'Run MirrorLoop for 10 min and log 1 honest check-in';
-  final int _recentSwitches10m = 6;
-  int _focusMinutesToday = 100;
+  String _smallWinTitle = 'Tap edit to set one tiny step for today';
+  final int _recentSwitches10m = 0;
+  int _focusMinutesToday = 0;
 
   @override
   void initState() {
@@ -73,15 +73,7 @@ class _MirrorHomeScreenState extends State<MirrorHomeScreen> with WidgetsBinding
     );
   }
 
-  List<int> get _hourlyStates {
-    // Seed with a calm baseline pattern until real events populate the journal.
-    if (_journal.events.isEmpty) {
-      return const [
-        0, 0, 0, 0, 0, 0, 0, 2, 1, 1, 1, 0, 2, 1, 1, 2, 0, 0, 0, 2, 1, 0, 0, 3,
-      ];
-    }
-    return _journal.computeHourlyTimeline();
-  }
+  List<int> get _hourlyStates => _journal.computeHourlyTimeline();
 
   int get _smallWinsToday => _journal.smallWinsToday;
 
